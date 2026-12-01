@@ -1,0 +1,63 @@
+name: Update cuaca BMKG
+
+on:
+  schedule:
+    - cron: '7 * * * *'   # setiap jam (menit ke-7)
+  workflow_dispatch:       # tombol "Run workflow" untuk menjalankan manual
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update-cuaca
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ambil data BMKG
+        shell: pwsh
+        run: |
+          $ok = $false
+          for ($i = 1; $i -le 3; $i++) {
+            try { ./cuaca-github/ambil-cuaca.ps1; $ok = $true; break }
+            catch { Write-Host "Percobaan $i gagal: $($_.Exception.Message)"; Start-Sleep -Seconds 60 }
+          }
+          if (-not $ok) { "BMKG_GAGAL=true" | Out-File -Append $env:GITHUB_ENV }
+
+      - name: Simpan data ke repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add cuaca-github/data
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan"
+          else
+            git commit -m "Update cuaca $(TZ=Asia/Jakarta date +'%Y-%m-%d %H:%M') WIB"
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: cuaca-github
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Cek hasil BMKG
+        if: env.BMKG_GAGAL == 'true'
+        run: |
+          echo "Data BMKG gagal diambil. Web tetap memakai data terakhir."
+          exit 1
