@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+</head>
+<body>
+<title>Cuaca Direksi Keet Bumi Karsa</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: one column field report — live clock, current weather, next 24 h, daily archive */
+:root {
+  --bg: #f3f5f7;
+  --card: #ffffff;
+  --fg: #17212b;
+  --muted: #5b6875;
+  --line: #dde3e9;
+  --accent: #1f5f8b;
+  --cerah: #b7791f;  --cerah-bg: #fff4dc;
+  --gerimis: #2b7bb9; --gerimis-bg: #e3f1fb;
+  --hujan: #1d3f8f;  --hujan-bg: #dfe6f8;
+  --font: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11171d; --card: #19222b; --fg: #e8eef3; --muted: #9aa8b5; --line: #2a3540; --accent: #7cb8e4;
+  --cerah: #f2c14e; --cerah-bg: #33290f; --gerimis: #74b9ec; --gerimis-bg: #142a3b; --hujan: #9fb4f2; --hujan-bg: #1b2547;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11171d; --card: #19222b; --fg: #e8eef3; --muted: #9aa8b5; --line: #2a3540; --accent: #7cb8e4;
+  --cerah: #f2c14e; --cerah-bg: #33290f; --gerimis: #74b9ec; --gerimis-bg: #142a3b; --hujan: #9fb4f2; --hujan-bg: #1b2547;
+  color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 16px; line-height: 1.5; }
+.wrap { max-width: 920px; margin: 0 auto; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 18px; }
+h1, h2 { margin: 0; text-wrap: balance; }
+h2 { font-size: 1.15rem; font-weight: 700; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
+
+/* Header */
+header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; align-items: flex-end; }
+.eyebrow { font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-size: clamp(1.45rem, 4.5vw, 2rem); font-weight: 800; line-height: 1.15; }
+.loc { color: var(--muted); font-size: .92rem; margin-top: 4px; }
+.clock { text-align: right; }
+.clock .day { font-weight: 700; font-size: 1.05rem; }
+.clock .time { font-size: clamp(1.8rem, 6vw, 2.4rem); font-weight: 800; line-height: 1.1; }
+.clock .time small { font-size: .9rem; font-weight: 700; color: var(--muted); margin-left: 4px; }
+@media (max-width: 560px) { .clock { text-align: left; } }
+
+/* Status colours */
+.s-cerah { --s: var(--cerah); --s-bg: var(--cerah-bg); }
+.s-gerimis { --s: var(--gerimis); --s-bg: var(--gerimis-bg); }
+.s-hujan { --s: var(--hujan); --s-bg: var(--hujan-bg); }
+.ico { width: 1em; height: 1em; color: var(--s); flex: none; }
+
+/* Now */
+.now { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; background: var(--s-bg); border-color: transparent; }
+.now .ico { font-size: 96px; }
+.now .label { font-size: .85rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.now .status { font-size: clamp(2.4rem, 9vw, 3.4rem); font-weight: 800; line-height: 1; color: var(--s); }
+.now .sub { margin-top: 6px; font-weight: 600; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 12px; }
+.stats div { display: grid; }
+.stats span { font-size: .78rem; color: var(--muted); }
+.stats b { font-size: 1.1rem; }
+@media (max-width: 480px) { .now { grid-template-columns: 1fr; } .now .ico { font-size: 72px; } }
+
+/* Next 24 h strip */
+.sechead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; margin-bottom: 12px; }
+.strip { display: grid; grid-template-columns: repeat(8, minmax(92px, 1fr)); gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.slot { border-radius: 10px; background: var(--s-bg); padding: 10px 8px; text-align: center; display: grid; gap: 2px; justify-items: center; }
+.slot .h { font-weight: 700; font-size: .9rem; }
+.slot .d { font-size: .72rem; color: var(--muted); }
+.slot .ico { font-size: 34px; margin: 4px 0; }
+.slot .st { font-weight: 800; color: var(--s); }
+.slot .t { font-size: .85rem; }
+
+/* Archive */
+.picker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button, input[type=date] { font: inherit; font-size: .95rem; border: 1px solid var(--line); background: var(--card); color: var(--fg);
+  border-radius: 8px; padding: 8px 12px; min-height: 42px; }
+button { cursor: pointer; font-weight: 600; }
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.primary { background: var(--accent); color: var(--card); border-color: var(--accent); }
+.daytitle { font-size: 1.25rem; font-weight: 800; margin: 14px 0 8px; }
+.summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--s-bg, var(--bg)); font-weight: 600; font-size: .9rem; }
+.chip .ico { font-size: 18px; }
+.tablebox { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .93rem; min-width: 560px; }
+th { text-align: left; font-size: .75rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+td.r, th.r { text-align: right; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 6px; border-radius: 999px; background: var(--s-bg); color: var(--s); font-weight: 800; }
+.pill .ico { font-size: 20px; }
+.tag { font-size: .72rem; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; margin-left: 6px; }
+.empty { padding: 18px; text-align: center; color: var(--muted); }
+.copyrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+#copyMsg { font-size: .88rem; color: var(--muted); }
+#copyText { width: 100%; min-height: 150px; font: inherit; font-size: .85rem; margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--bg); color: var(--fg); }
+
+/* Legend + footer */
+.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.legend > div { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 10px; background: var(--s-bg); }
+.legend .ico { font-size: 30px; }
+.legend b { color: var(--s); display: block; }
+.legend p { margin: 0; font-size: .88rem; }
+footer { font-size: .85rem; color: var(--muted); display: grid; gap: 4px; }
+footer a { color: var(--accent); }
+.err { background: var(--hujan-bg); color: var(--fg); border-radius: 10px; padding: 12px 14px; }
+@media (prefers-reduced-motion: no-preference) { .slot, .now { transition: background .3s; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cerah" viewBox="0 0 48 48"><circle cx="24" cy="24" r="9" fill="currentColor"/><g stroke="currentColor" stroke-width="3.5" stroke-linecap="round" fill="none"><path d="M24 4v6M24 38v6M4 24h6M38 24h6M9.9 9.9l4.2 4.2M33.9 33.9l4.2 4.2M9.9 38.1l4.2-4.2M33.9 14.1l4.2-4.2"/></g></symbol>
+  <symbol id="i-gerimis" viewBox="0 0 48 48"><path d="M14 30a8 8 0 0 1-.6-16A11 11 0 0 1 34.6 12 8.5 8.5 0 0 1 35 30z" fill="currentColor" opacity=".9"/><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M17 36l-1 3M25 36l-1 3M33 36l-1 3"/></g></symbol>
+  <symbol id="i-hujan" viewBox="0 0 48 48"><path d="M14 28a8 8 0 0 1-.6-16A11 11 0 0 1 34.6 10 8.5 8.5 0 0 1 35 28z" fill="currentColor"/><g stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M15 33l-3 8M23 33l-3 8M31 33l-3 8M39 33l-2 5"/></g></symbol>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Laporan Cuaca Lapangan</div>
+      <h1>Direksi Keet Bumi Karsa</h1>
+      <div class="loc">Jl. Daendels, Desa Geparang, Kec. Purwodadi, Kab. Purworejo, Jawa Tengah</div>
+    </div>
+    <div class="clock" aria-live="off">
+      <div class="day" id="clkDay">&nbsp;</div>
+      <div class="time num"><span id="clkTime">--:--:--</span><small>WIB</small></div>
+    </div>
+  </header>
+
+  <div id="errBox" class="err" hidden></div>
+
+  <section class="card now s-cerah" id="nowCard" aria-labelledby="nowLabel">
+    <svg class="ico" id="nowIco"><use href="#i-cerah"/></svg>
+    <div>
+      <div class="label" id="nowLabel">Cuaca saat ini</div>
+      <div class="status" id="nowStatus">Memuat…</div>
+      <div class="sub" id="nowSub">Mengambil data BMKG</div>
+      <div class="stats num" id="nowStats"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="nextH">
+    <div class="sechead">
+      <h2 id="nextH">24 jam ke depan</h2>
+      <span class="muted" style="font-size:.88rem">Per 3 jam, prakiraan BMKG</span>
+    </div>
+    <div class="strip" id="strip"></div>
+  </section>
+
+  <section class="card" aria-labelledby="arsH">
+    <div class="sechead">
+      <h2 id="arsH">Arsip laporan harian</h2>
+      <span class="muted" style="font-size:.88rem">Pilih tanggal untuk melihat laporan</span>
+    </div>
+    <div class="picker">
+      <button id="prevBtn" type="button" aria-label="Hari sebelumnya">‹ Sebelumnya</button>
+      <input type="date" id="datePick" aria-label="Pilih tanggal">
+      <button id="nextBtn" type="button" aria-label="Hari berikutnya">Berikutnya ›</button>
+      <button id="todayBtn" type="button">Hari ini</button>
+    </div>
+    <div class="daytitle" id="dayTitle"></div>
+    <div class="summary" id="daySummary"></div>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Jam (WIB)</th><th>Keterangan</th><th>Kondisi BMKG</th><th class="r">Suhu</th><th class="r">Hujan</th><th class="r">Kelembapan</th><th class="r">Angin</th></tr></thead>
+        <tbody id="dayRows"></tbody>
+      </table>
+    </div>
+    <div class="copyrow">
+      <button id="copyBtn" type="button" class="primary">Salin laporan untuk WhatsApp</button>
+      <span id="copyMsg"></span>
+    </div>
+    <textarea id="copyText" readonly hidden aria-label="Teks laporan"></textarea>
+  </section>
+
+  <section class="card" aria-labelledby="legH">
+    <h2 id="legH" style="margin-bottom:12px">Arti keterangan</h2>
+    <div class="legend">
+      <div class="s-cerah"><svg class="ico"><use href="#i-cerah"/></svg><div><b>Cerah</b><p>Tidak hujan. Termasuk cerah berawan, berawan, dan berawan tebal.</p></div></div>
+      <div class="s-gerimis"><svg class="ico"><use href="#i-gerimis"/></svg><div><b>Gerimis</b><p>Hujan ringan atau hujan lokal. Pekerjaan luar ruangan masih mungkin dengan hati-hati.</p></div></div>
+      <div class="s-hujan"><svg class="ico"><use href="#i-hujan"/></svg><div><b>Hujan</b><p>Hujan sedang, hujan lebat, atau hujan petir. Sebaiknya tunda pekerjaan luar ruangan.</p></div></div>
+    </div>
+  </section>
+
+  <footer>
+    <div>Sumber data: <a href="https://www.bmkg.go.id/cuaca/prakiraan-cuaca/33.06.03.2012" target="_blank" rel="noopener">BMKG, prakiraan cuaca Desa Geparang (kode 33.06.03.2012)</a>. Peta angin dan hujan: <a href="https://www.windy.com/-7.872/109.999?-7.872,109.999,12" target="_blank" rel="noopener">Windy</a>.</div>
+    <div id="updInfo">Data diperbarui otomatis setiap 3 jam.</div>
+    <div>Lokasi direksi keet: -7.8720, 109.9994 (Google Maps). Satu baris tabel mewakili 3 jam mulai jam tersebut.</div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var TZ = 'Asia/Jakarta';
+  var HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  var BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  var ARAH = {N:'Utara',NE:'Timur Laut',E:'Timur',SE:'Tenggara',S:'Selatan',SW:'Barat Daya',W:'Barat',NW:'Barat Laut'};
+  var $ = function (id) { return document.getElementById(id); };
+  var index = [], latest = null, dayCache = {}, current = null;
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  // Current time in WIB as parts
+  function wibNow() {
+    var p = {}; new Intl.DateTimeFormat('en-GB', {timeZone: TZ, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false})
+      .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    if (p.hour === '24') p.hour = '00';
+    return p;
+  }
+  function todayStr() { var p = wibNow(); return p.year + '-' + p.month + '-' + p.day; }
+  function nowKey() { var p = wibNow(); return p.year + '-' + p.month + '-' + p.day + ' ' + p.hour + ':' + p.minute; }
+  function dateLong(s) { var d = new Date(s + 'T00:00:00Z'); return HARI[d.getUTCDay()] + ', ' + d.getUTCDate() + ' ' + BULAN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
+  function dateShort(s) { var d = new Date(s + 'T00:00:00Z'); return HARI[d.getUTCDay()].slice(0,3) + ', ' + d.getUTCDate() + ' ' + BULAN[d.getUTCMonth()].slice(0,3); }
+  function addDays(s, n) { var d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0,10); }
+  function plus3(j) { var h = (parseInt(j, 10) + 3) % 24; return (h < 10 ? '0' : '') + h + ':00'; }
+
+  function tick() {
+    var p = wibNow();
+    $('clkDay').textContent = dateLong(p.year + '-' + p.month + '-' + p.day);
+    $('clkTime').textContent = p.hour + ':' + p.minute + ':' + p.second;
+  }
+  tick(); setInterval(tick, 1000);
+
+  // BMKG description -> Cerah / Gerimis / Hujan
+  function status(r) {
+    var d = (r.desc || '').toLowerCase();
+    if (/petir|lebat|sedang/.test(d)) return 'hujan';
+    if (/hujan|gerimis/.test(d)) return 'gerimis';
+    return 'cerah';
+  }
+  var NAMA = {cerah:'Cerah', gerimis:'Gerimis', hujan:'Hujan'};
+  function icon(s) { return '<svg class="ico" aria-hidden="true"><use href="#i-' + s + '"/></svg>'; }
+  function wind(r) { return (r.ws != null ? Math.round(r.ws) + ' km/j' : '–') + (r.wd ? ' dari ' + (ARAH[r.wd] || r.wd) : ''); }
+  function mm(v) { return v == null ? '–' : (Math.round(v * 10) / 10).toString().replace('.', ',') + ' mm'; }
+  function isFuture(r) { return (r.tanggal + ' ' + r.jam) > nowKey(); }
+  function advice(s) {
+    return s === 'hujan' ? 'Hujan. Sebaiknya tunda pekerjaan luar ruangan.' :
+           s === 'gerimis' ? 'Gerimis. Pekerjaan luar ruangan masih bisa, siapkan pelindung hujan.' :
+           'Tidak hujan. Aman untuk pekerjaan luar ruangan.';
+  }
+
+  function getJSON(url) {
+    return fetch(url + '?v=' + Date.now(), {cache: 'no-store'}).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+
+  function renderNow() {
+    if (!latest || !latest.prakiraan || !latest.prakiraan.length) return;
+    var list = latest.prakiraan.slice().sort(function (a, b) { return (a.tanggal + a.jam) < (b.tanggal + b.jam) ? -1 : 1; });
+    var nk = nowKey(), cur = null, i;
+    for (i = 0; i < list.length; i++) { if ((list[i].tanggal + ' ' + list[i].jam) <= nk) cur = list[i]; }
+    if (!cur) cur = list[0];
+    var s = status(cur);
+    $('nowCard').className = 'card now s-' + s;
+    $('nowIco').innerHTML = '<use href="#i-' + s + '"/>';
+    $('nowStatus').textContent = NAMA[s];
+    $('nowSub').textContent = advice(s) + ' (BMKG: ' + cur.desc + ', berlaku ' + cur.jam + '–' + plus3(cur.jam) + ' WIB)';
+    $('nowStats').innerHTML =
+      '<div><span>Suhu</span><b>' + esc(cur.t) + '°C</b></div>' +
+      '<div><span>Curah hujan</span><b>' + esc(mm(cur.tp)) + '</b></div>' +
+      '<div><span>Kelembapan</span><b>' + esc(cur.hu) + '%</b></div>' +
+      '<div><span>Angin</span><b>' + esc(wind(cur)) + '</b></div>';
+
+    var start = list.indexOf(cur), html = '';
+    list.slice(start, start + 8).forEach(function (r) {
+      var st = status(r);
+      html += '<div class="slot s-' + st + '"><div class="h num">' + esc(r.jam) + '</div><div class="d">' +
+        (r === cur ? 'Sekarang' : esc(dateShort(r.tanggal))) + '</div>' + icon(st) +
+        '<div class="st">' + NAMA[st] + '</div><div class="t num">' + esc(r.t) + '°C · ' + esc(mm(r.tp)) + '</div></div>';
+    });
+    $('strip').innerHTML = html;
+    var u = new Date(latest.diperbarui);
+    $('updInfo').textContent = 'Data terakhir diambil dari BMKG: ' + dateLong(latest.diperbarui.slice(0,10)) + ' pukul ' + latest.diperbarui.slice(11,16) + ' WIB. Diperbarui otomatis setiap jam.';
+  }
+
+  function slotsOf(day) { var o = (day && day.slot) || {}; return Object.keys(o).sort().map(function (k) { return o[k]; }); }
+
+  function renderDay(date) {
+    current = date;
+    try { history.replaceState(null, '', '#tgl-' + date); } catch (e) {}
+    $('datePick').value = date;
+    var pos = index.indexOf(date);
+    $('prevBtn').disabled = index.length === 0 || date <= index[0];
+    $('nextBtn').disabled = index.length === 0 || date >= index[index.length - 1];
+    $('dayTitle').textContent = dateLong(date);
+    $('copyText').hidden = true; $('copyMsg').textContent = '';
+    var finish = function (day) {
+      var rows = slotsOf(day);
+      if (!rows.length) {
+        $('daySummary').innerHTML = '';
+        $('dayRows').innerHTML = '<tr><td colspan="7" class="empty">Belum ada data untuk tanggal ini. Arsip dimulai 1 Desember 2026.</td></tr>';
+        return;
+      }
+      var cnt = {cerah:0, gerimis:0, hujan:0}, tot = 0, html = '';
+      rows.forEach(function (r) {
+        var st = status(r); cnt[st]++; tot += (+r.tp || 0);
+        html += '<tr><td class="num"><b>' + esc(r.jam) + '–' + esc(plus3(r.jam)) + '</b>' + (isFuture(r) ? '<span class="tag">prakiraan</span>' : '') + '</td>' +
+          '<td><span class="pill s-' + st + '">' + icon(st) + NAMA[st] + '</span></td>' +
+          '<td>' + esc(r.desc) + '</td><td class="r num">' + esc(r.t) + '°C</td><td class="r num">' + esc(mm(r.tp)) +
+          '</td><td class="r num">' + esc(r.hu) + '%</td><td class="r num">' + esc(wind(r)) + '</td></tr>';
+      });
+      $('dayRows').innerHTML = html;
+      var sum = '';
+      ['cerah','gerimis','hujan'].forEach(function (k) { sum += '<span class="chip s-' + k + '">' + icon(k) + NAMA[k] + ': ' + (cnt[k] * 3) + ' jam</span>'; });
+      sum += '<span class="chip num">Total hujan: ' + esc(mm(tot)) + '</span>';
+      if (rows.length < 8) sum += '<span class="chip">' + rows.length + ' dari 8 periode tercatat</span>';
+      $('daySummary').innerHTML = sum;
+    };
+    if (pos === -1) { finish(null); return; }
+    if (dayCache[date]) { finish(dayCache[date]); return; }
+    $('dayRows').innerHTML = '<tr><td colspan="7" class="empty">Memuat…</td></tr>';
+    getJSON('data/' + date + '.json').then(function (d) { dayCache[date] = d; if (current === date) finish(d); })
+      .catch(function () { if (current === date) finish(null); });
+  }
+
+  function reportText() {
+    var rows = slotsOf(dayCache[current]);
+    if (!rows.length) return '';
+    var t = 'LAPORAN CUACA - DIREKSI KEET BUMI KARSA\nJl. Daendels, Kec. Purwodadi, Purworejo\n' + dateLong(current) + '\n\n';
+    var cnt = {cerah:0, gerimis:0, hujan:0}, tot = 0;
+    rows.forEach(function (r) { var st = status(r); cnt[st]++; tot += (+r.tp || 0);
+      t += r.jam + '-' + plus3(r.jam) + ' : ' + NAMA[st] + ' (' + r.desc + ', ' + r.t + '°C, ' + mm(r.tp) + ')' + (isFuture(r) ? ' *prakiraan' : '') + '\n'; });
+    t += '\nRingkasan: Cerah ' + cnt.cerah * 3 + ' jam, Gerimis ' + cnt.gerimis * 3 + ' jam, Hujan ' + cnt.hujan * 3 + ' jam. Total hujan ' + mm(tot) + '.\nSumber: BMKG';
+    return t;
+  }
+
+  $('copyBtn').addEventListener('click', function () {
+    var txt = reportText();
+    if (!txt) { $('copyMsg').textContent = 'Tidak ada data untuk disalin.'; return; }
+    var box = $('copyText'); box.value = txt;
+    var fallback = function () { box.hidden = false; box.focus(); box.select(); $('copyMsg').textContent = 'Teks sudah dipilih. Tekan Salin (Ctrl+C) lalu tempel di WhatsApp.'; };
+    try {
+      navigator.clipboard.writeText(txt).then(function () { $('copyMsg').textContent = 'Tersalin. Tempel di WhatsApp.'; }, fallback);
+    } catch (e) { fallback(); }
+  });
+  $('prevBtn').addEventListener('click', function () { var i = index.indexOf(current); renderDay(i > 0 ? index[i - 1] : addDays(current, -1)); });
+  $('nextBtn').addEventListener('click', function () { var i = index.indexOf(current); renderDay(i >= 0 && i < index.length - 1 ? index[i + 1] : addDays(current, 1)); });
+  $('todayBtn').addEventListener('click', function () { renderDay(todayStr()); });
+  $('datePick').addEventListener('change', function (e) { if (e.target.value) renderDay(e.target.value); });
+  window.addEventListener('hashchange', function () { var m = /^#tgl-(\d{4}-\d{2}-\d{2})$/.exec(location.hash); if (m && m[1] !== current) renderDay(m[1]); });
+
+  function load(first) {
+    Promise.all([getJSON('data/index.json'), getJSON('data/latest.json')]).then(function (res) {
+      index = (res[0].tanggal || []).slice().sort(); latest = res[1]; dayCache = {};
+      $('errBox').hidden = true;
+      if (index.length) { $('datePick').min = index[0]; $('datePick').max = index[index.length - 1]; }
+      renderNow();
+      var m = /^#tgl-(\d{4}-\d{2}-\d{2})$/.exec(location.hash);
+      renderDay(first ? (m ? m[1] : todayStr()) : current);
+    }).catch(function () {
+      $('errBox').hidden = false;
+      $('errBox').textContent = 'Data cuaca belum bisa dimuat. Periksa koneksi internet lalu muat ulang halaman.';
+      $('nowStatus').textContent = '–'; $('nowSub').textContent = 'Data belum tersedia';
+    });
+  }
+  load(true);
+  setInterval(function () { load(false); }, 10 * 60 * 1000);
+  setInterval(renderNow, 60 * 1000);
+})();
+</script>
+
+</body>
+</html>
